@@ -2,12 +2,16 @@
 """
 数诊 DataCheck —— 可直接运行的数据泄漏检测命令行工具
 用法: python datacheck_cli.py <数据.csv> <目标列名>
-输出: 诊断报告(终端) + results/诊断报告_<数据名>.md
+输出: 诊断报告(终端) + results/tests/诊断报告_<数据名>.md
 """
 import sys, os, numpy as np, pandas as pd
 from sklearn.metrics import roc_auc_score
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+# 与真实数据实验(datacheck_experiment_real.py)统一口径：0.98 才能把"强相关真特征"与"泄漏"分开
+# UCI 真实特征「最差半径」秩分离度 0.9704，属强相关真特征，0.95 会误报；0.98 零误报
+THRESHOLD = 0.98
+OUTPUT_DIR = os.path.abspath(os.path.join(BASE, "..", "results", "tests"))
 
 def diagnose(df: pd.DataFrame, target: str):
     if target not in df.columns:
@@ -42,7 +46,7 @@ def diagnose(df: pd.DataFrame, target: str):
                     pear = np.nan
             else:
                 pear = np.nan
-            risk = "高" if sep >= 0.95 else ("中" if sep >= 0.85 else "低")
+            risk = "高" if sep >= THRESHOLD else ("中" if sep >= 0.85 else "低")
             rows.append((col, round(pear,3) if not np.isnan(pear) else "-", round(auc,4), round(sep,4), risk))
         else:
             if not numeric:
@@ -62,10 +66,16 @@ def report(rows, target, srcname):
     lines += ["", "## 结论", ""]
     if high:
         lines.append(f"检出 **{len(high)}** 个高风险特征：`{', '.join(high)}`。")
-        lines.append("这些特征与目标高度分离，极可能是标签变体或未来信息（泄漏），会让模型准确率虚高。建议人工核实后移除。")
+        lines.append("这些特征几乎可单独分开标签，极可能是标签变体或未来信息（泄漏），会让模型准确率虚高。"
+                     "**统计异常只是线索，最终判定须人工核实语义**：该列是否在预测时点不可得、是否为标签的结果。"
+                     "确认后由人工移除，系统不改动原始数据。")
     else:
         lines.append("未检出高风险泄漏特征。")
-    lines += ["", "> 说明：AUC 秩分离度对单调变换和离群值稳健，是识别二分类泄漏的主指标；Pearson 仅作对照，不可单独依赖。"]
+    lines += ["",
+              f"> 判定口径：二分类以 AUC 秩分离度 ≥ {THRESHOLD} 为「高」，0.85–{THRESHOLD} 为「中」；"
+              "高基数标识列（如学号）自动跳过以排除假阳性。",
+              "> 说明：AUC 秩分离度对单调变换和离群值稳健，是识别二分类泄漏的主指标；"
+              "二分类目标与连续特征的 Pearson 数学上限约 0.798，故不可单独依赖相关系数。"]
     return "\n".join(lines)
 
 if __name__ == "__main__":
@@ -79,9 +89,8 @@ if __name__ == "__main__":
     rows = diagnose(df, target)
     md = report(rows, target, os.path.basename(path))
     print("\n" + md)
-    outdir = os.path.join(BASE, "数诊实验产物", "results")
-    os.makedirs(outdir, exist_ok=True)
-    out = os.path.join(outdir, f"诊断报告_{os.path.splitext(os.path.basename(path))[0]}.md")
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    out = os.path.join(OUTPUT_DIR, f"诊断报告_{os.path.splitext(os.path.basename(path))[0]}.md")
     with open(out, "w", encoding="utf-8") as f:
         f.write(md)
     print(f"\n报告已保存: {out}")

@@ -75,8 +75,25 @@ python src/datacheck_platform.py results/real/report.json
 src/   检测工具 + 两套可复现实验脚本 + 平台模型接入模块
 data/  演示数据集（合成学生数据 / UCI 真实数据+植入泄漏）
 results/  两套实验的模型对比、特征诊断表、JSON 报告
-docs/  盐城参赛作品 PPT（8 页，含平台模型接入方案）
+results/tests/  2 条实跑测试记录（复赛要求）
+docs/  盐城参赛作品 PPT（8 页，含平台模型接入方案）+ 提交后与复赛准备说明
 ```
+
+## 复赛材料（规则原文要求四项）
+
+| 要求 | 状态 |
+|---|---|
+| 可演示原型 | ✅ `src/datacheck_cli.py` + 展示站 + 演示视频 |
+| 至少 2 条测试记录 | ✅ `results/tests/` 下两份实跑诊断报告 |
+| 简要运行成本说明 | ✅ 本地检测零 API 成本；单次 CLI 实测 4.6–5.0 秒。平台 Token 消耗按账单据实填 |
+| 平台模型成功调用记录 | 申领网关 Key 后运行 `src/datacheck_platform.py` 生成 |
+
+复现测试记录：
+```bash
+python src/datacheck_cli.py data/student_records.csv "是否挂科"
+python src/datacheck_cli.py data/breast_cancer_with_leakage.csv "诊断结果(恶性=1)"
+```
+检测阈值统一 `THRESHOLD=0.98`（与 `datacheck_experiment_real.py` 一致），高基数标识列自动跳过，两份测试均零误报。
 
 ## 诚实声明
 
