@@ -9,7 +9,7 @@
 **用相关系数查二分类数据的目标泄漏，方法本身就是错的。**
 二分类目标与连续特征的 Pearson 相关系数数学上限只有 √(2/π) ≈ 0.798——一个完全决定标签的特征，相关系数也可能很低。本项目用 **AUC 秩分离度**替代，并把统计判据与语义判断结合。
 
-实测证据：一个泄漏列 Pearson 仅 **0.0483**（常规工具判定"无关"），AUC 秩分离度却达 **0.9912**，被数诊精准命中。
+实测证据：一个泄漏列 Pearson 仅 **0.0725**（常规工具判定"无关"），AUC 秩分离度却达 **0.9841**，被数诊精准命中。
 
 ## 能做什么
 
@@ -55,12 +55,27 @@ python src/datacheck_experiment_real.py  # UCI 真实数据：验证检测方法
 
 完整数字见 `results/synthetic/report.json` 与 `results/real/report.json`。
 
+## 平台模型接入（OpenCSG AI Gateway）
+
+赛事要求核心功能经社区平台模型调用。本项目把诊断结论交给平台大模型生成「可签字的数据质量诊断书」：
+
+```bash
+export CSG_API_KEY=gw-sk-你的网关Key   # OpenCSG 个人信息里创建，勿入库
+export CSG_MODEL=deepseek-v4-flash      # 平台可用模型
+python src/datacheck_platform.py results/real/report.json
+```
+
+- 接口：`https://opencsg.com/aigateway/v1/chat/completions`（OpenAI 兼容）
+- 密钥仅从环境变量读取；无 Key 时自动降级为本地模板报告，离线也可完整演示
+- 盐城参赛作品 PPT 第 4 页详述了接入方案：`docs/数诊_盐城参赛作品.pdf`
+
 ## 目录结构
 
 ```
-src/   检测工具 + 两套可复现实验脚本
+src/   检测工具 + 两套可复现实验脚本 + 平台模型接入模块
 data/  演示数据集（合成学生数据 / UCI 真实数据+植入泄漏）
 results/  两套实验的模型对比、特征诊断表、JSON 报告
+docs/  盐城参赛作品 PPT（8 页，含平台模型接入方案）
 ```
 
 ## 诚实声明
@@ -72,5 +87,7 @@ results/  两套实验的模型对比、特征诊断表、JSON 报告
 
 ## 参赛信息
 
-- 赛事：智赋香江 AI 智能体应用大赛（开放赛道学生组）/ Create AI Agents Championship (Dubai)
-- 演示视频：3 分钟核心钩子——戳穿 0.9989 的虚假准确率
+- 赛事：开放引力 OPC 挑战赛（盐城站）/ 智赋香江 AI 智能体应用大赛 / Create AI Agents Championship (Dubai)
+- 参赛作品 PPT（盐城 8 页版，含平台模型接入方案）：`docs/数诊_盐城参赛作品.pdf`
+- 演示视频：90 秒核心钩子——戳穿 0.9989 的虚假准确率
+- 在线展示：https://datacheck-agent.app.workbuddy.host/?sharecode=JC6NQDWGVN
